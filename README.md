@@ -6,7 +6,7 @@
 
 ## Equipe
 
-**Nome da dupla:** João Marcos Sampaio de Oliveira e Heverck Jorge da Silva Costa
+**Nome da dupla:** amigos do heverecke
 
 | Nome | Matrícula | Usuário do GitHub |
 | --- | --- | --- |
