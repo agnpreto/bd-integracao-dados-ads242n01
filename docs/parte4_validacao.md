@@ -48,7 +48,7 @@ A tabela abaixo lista todos os erros identificados nas cinco tabelas, com a cons
 
 Vendas dos produtos P21 a P28 e das filiais 2 e 3 não possuem correspondência em `produtos_filial`, que só cadastra P1–P20 na filial 1.
 
-Por isso, a FK `venda → produtos_filial` foi criada como `NOT VALID`, preservando o carregamento e permitindo identificar a inconsistência sem bloquear a importação.
+Na demonstração, a FK é adicionada após a carga como `NOT VALID`, preservando os registros antigos para análise. Novas inserções continuam sujeitas à restrição.
 
 ### 5.2 Entrega anterior ao pedido (20 registros)
 
@@ -75,6 +75,10 @@ O campo `qtde_recebida` em `entradas_mercadoria` não coincide com o campo `qtde
 O cliente precisa definir qual dos dois campos representa a quantidade oficial para controle e conferência das mercadorias.
 
 ## 6. Consultas SQL utilizadas na reunião
+
+[DB Fiddle](https://dbfiddle.dev/postgres) · [Preparação do banco](../sql/01_preparar_banco.sql) · [SQL original de validação](../sql/04_validacao.sql)
+
+Após preparar o banco, as consultas abaixo permitem conferir os resultados. As consultas de fevereiro são separadas das verificações gerais da base.
 
 ### 6.1 Total de vendas em fevereiro de 2025
 
@@ -155,9 +159,130 @@ A consulta verifica a existência de campos obrigatórios sem preenchimento na t
 
 **Resultado esperado:** zero registros com campos obrigatórios vazios.
 
+### 6.6 Verificações gerais da base
+
+**Totais por tabela**
+
+Compara a carga com a planilha.
+
+```sql
+SELECT 'fornecedor' AS tabela, COUNT(*) FROM fornecedor
+UNION ALL SELECT 'produtos_filial',     COUNT(*) FROM produtos_filial
+UNION ALL SELECT 'pedido_compra',       COUNT(*) FROM pedido_compra
+UNION ALL SELECT 'entradas_mercadoria', COUNT(*) FROM entradas_mercadoria
+UNION ALL SELECT 'venda',               COUNT(*) FROM venda;
+```
+
+**Vendas sem cadastro**
+
+O LEFT JOIN mantém vendas sem correspondência.
+
+```sql
+SELECT COUNT(*) AS vendas_sem_cadastro
+FROM venda v
+LEFT JOIN produtos_filial pf
+       ON pf.filial_id = v.filial_id AND pf.produto_id = v.produto_id
+WHERE pf.produto_id IS NULL;
+```
+
+**Produtos e filiais sem cadastro**
+
+DISTINCT evita repetir os pares de produto e filial.
+
+```sql
+SELECT DISTINCT v.filial_id, v.produto_id
+FROM venda v
+LEFT JOIN produtos_filial pf
+       ON pf.filial_id = v.filial_id AND pf.produto_id = v.produto_id
+WHERE pf.produto_id IS NULL
+ORDER BY v.filial_id, v.produto_id;
+```
+
+**Datas inconsistentes**
+
+Compara entrega e solicitação.
+
+```sql
+SELECT COUNT(*) AS entrega_antes_pedido
+FROM pedido_compra
+WHERE data_entrega < data_pedido;
+```
+
+**Quantidades fracionadas**
+
+FLOOR permite identificar frações.
+
+```sql
+SELECT venda_id, qtde_vendida, unidade_medida
+FROM venda
+WHERE unidade_medida = 'UN'
+  AND qtde_vendida <> FLOOR(qtde_vendida)
+ORDER BY venda_id;
+```
+
+**Horários repetidos**
+
+Agrupa os horários para verificar a concentração.
+
+```sql
+SELECT horariomov, COUNT(*) FROM venda
+GROUP BY horariomov ORDER BY 2 DESC;
+```
+
+**Ordens de compra ausentes**
+
+Identifica ordens iguais a zero.
+
+```sql
+SELECT COUNT(*) AS pedidos_sem_ordem
+FROM pedido_compra WHERE ordem_compra = 0;
+```
+
+**Divergências de quantidade**
+
+Consulta original: compara pelo pedido_id; o vínculo por ordem_compra deve ser confirmado.
+
+```sql
+SELECT COUNT(*) AS divergencias_qtde
+FROM entradas_mercadoria em
+JOIN pedido_compra pc ON pc.pedido_id = em.ordem_compra
+WHERE em.qtde_recebida <> pc.qtde_entregue;
+```
+
+**Detalhamento das divergências**
+
+Mostra a diferença entre quantidades.
+
+```sql
+SELECT em.ordem_compra, em.qtde_recebida, pc.qtde_entregue,
+       em.qtde_recebida - pc.qtde_entregue AS diferenca
+FROM entradas_mercadoria em
+JOIN pedido_compra pc ON pc.pedido_id = em.ordem_compra
+ORDER BY em.ordem_compra;
+```
+
+**Referências sem cadastro**
+
+Confere fornecedores e referências de entrada; o vínculo de entrada precisa de confirmação.
+
+```sql
+SELECT 'pedido_compra.fornecedor_id' AS fk, COUNT(*) FROM pedido_compra pc
+LEFT JOIN fornecedor f ON f.idfornecedor = pc.fornecedor_id
+WHERE f.idfornecedor IS NULL
+UNION ALL
+SELECT 'produtos_filial.idfornecedor', COUNT(*) FROM produtos_filial pf
+LEFT JOIN fornecedor f ON f.idfornecedor = pf.idfornecedor
+WHERE f.idfornecedor IS NULL
+UNION ALL
+SELECT 'entradas.ordem_compra', COUNT(*) FROM entradas_mercadoria em
+LEFT JOIN pedido_compra pc ON pc.pedido_id = em.ordem_compra
+WHERE pc.pedido_id IS NULL;
+```
+
+
 ## 7. Resultados do teste com a base recebida
 
-Os testes foram executados considerando os 33 registros da tabela `venda`.
+A documentação original registra os indicadores abaixo para os 33 registros de venda; as consultas permitem conferi-los na demonstração.
 
 | Indicador | Resultado |
 |---|---:|
