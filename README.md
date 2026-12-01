@@ -6,11 +6,12 @@
 
 ## Equipe
 
-**Nome da dupla:** ____________________ (deixe em branco se for individual)
+**Nome da dupla:** João Marcos Sampaio de Oliveira e Heverck Jorge da Silva Costa
 
 | Nome | Matrícula | Usuário do GitHub |
 | --- | --- | --- |
 | João Marcos Sampaio de Oliveira | 2396454 | jusampaio1906-coder |
+| Heverck Jorge da Silva Costa | 2422542 | HeverckJorge |
 
 ## O cenário
 
