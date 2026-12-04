@@ -6,12 +6,12 @@
 
 ## Equipe
 
-**Nome da dupla:** ____________________ (deixe em branco se for individual)
+**Nome da dupla:** Marley Vinicius Pereira Catarino e Eliandra de Souza Vasconcelos
 
 | Nome | Matrícula | Usuário do GitHub |
 | --- | --- | --- |
-|  |  |  |
-|  |  |  |
+| Marley Vinicius Pereira Catarino | 2421365 | Kazuto-dev1 |
+| Eliandra de Souza Vasconcelos | 2023723 | eliandrasouza |
 
 ## O cenário
 
