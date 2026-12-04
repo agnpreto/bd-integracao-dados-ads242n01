@@ -10,8 +10,7 @@
 
 | Nome | Matrícula | Usuário do GitHub |
 | --- | --- | --- |
-|  |  |  |
-|  |  |  |
+| Claudio Manoel Couto de Oliveira | 2418865 | TolkYo |
 
 ## O cenário
 
