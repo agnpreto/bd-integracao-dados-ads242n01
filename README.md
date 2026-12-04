@@ -6,12 +6,12 @@
 
 ## Equipe
 
-**Nome da dupla:** ____________________ (deixe em branco se for individual)
+**Nome da dupla:** Guilherme X Camila (deixe em branco se for individual)
 
 | Nome | Matrícula | Usuário do GitHub |
 | --- | --- | --- |
-|  |  |  |
-|  |  |  |
+| Guilherme Manoel| 2387020 | GuilhermeManoel6904|
+| camila pinheiro | 2417715 | Camilapinheiro-alo |
 
 ## O cenário
 
