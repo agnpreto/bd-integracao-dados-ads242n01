@@ -3,13 +3,13 @@ import psycopg2
 from datetime import datetime, timedelta
 
 # ── Configurações ──────────────────────────────────────────
-ARQUIVO = "dados/base_teste.xlsx"  #trocar caminho do dataset dos Senhores
+ARQUIVO = "dados/base_teste.xlsx"  # Caminho da planilha do cliente
 DB = {
-    "host": "localhost", #de acordo com o host do SGBD dos Senhores
-    "port": 5432,  #porta padrão do PostgreSQL a do MySQL 3006
-    "database": "postgres", #nome da data base do Senhores
-    "user": "postgres",   #utilizador dos senhores 
-    "password": "1234"   #senha do utilizador
+    "host": "localhost",
+    "port": 5432,
+    "database": "postgres",
+    "user": "postgres",
+    "password": "1234"
 }
 
 # ── Converte serial do Excel para data ─────────────────────
@@ -26,7 +26,6 @@ print("Conectando no PostgreSQL...")
 conn = psycopg2.connect(**DB)
 cur = conn.cursor()
 print("Conectado!\n")
-
 
 
 # 1. FORNECEDOR
@@ -62,6 +61,9 @@ df.columns = df.columns.str.strip()
 
 for _, row in df.iterrows():
     try:
+        # Correção do nome da coluna para produto_id
+        prod_id = row["produto_id"] if "produto_id" in df.columns else row["idproduto"]
+        
         cur.execute("""
             INSERT INTO public.produtos_filial
                 (filial_id, produto_id, descricao, estoque,
@@ -70,13 +72,13 @@ for _, row in df.iterrows():
             ON CONFLICT (filial_id, produto_id) DO NOTHING
         """, (
             int(row["filial_id"]) if pd.notna(row["filial_id"]) else None,
-            str(row["idproduto"]).strip(),
-            str(row["descricao"]).strip(),
+            str(prod_id).strip(),
+            str(row["descricao"]).strip() if pd.notna(row["descricao"]) else "",
             float(row["estoque"]) if pd.notna(row["estoque"]) else 0,
             float(row["preco_unitario"]) if pd.notna(row["preco_unitario"]) else 0,
             float(row["preco_compra"]) if pd.notna(row["preco_compra"]) else 0,
             float(row["preco_venda"]) if pd.notna(row["preco_venda"]) else 0,
-            str(row["idfornecedor"]).strip() if pd.notna(row["idfornecedor"]) else None
+            int(row["idfornecedor"]) if pd.notna(row["idfornecedor"]) else None
         ))
     except Exception as e:
         print(f"  Erro produtos_filial linha {_}: {e}")
@@ -109,9 +111,9 @@ for _, row in df.iterrows():
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (pedido_id, produto_id, item) DO NOTHING
         """, (
-            float(row["pedido_id"]),
+            float(row["pedido_id"]) if pd.notna(row["pedido_id"]) else 0,
             excel_para_data(row["data_pedido"]),
-            float(row["item"]),
+            float(row["item"]) if pd.notna(row["item"]) else 0,
             str(row["produto_id"]).strip(),
             str(row["descricao_produto"]).strip() if pd.notna(row["descricao_produto"]) else None,
             float(row["ordem_compra"]) if pd.notna(row["ordem_compra"]) else 0,
@@ -144,17 +146,17 @@ for _, row in df.iterrows():
     try:
         cur.execute("""
             INSERT INTO public.entradas_mercadoria
-                (data_entrada, nro_nfe, item, produto_id, descricao_produto,
-                 ordem_compra, qtde_recebida, filial_id, custo_unitario)
+                (ordem_compra, data_entrada, nro_nfe, item, produto_id, descricao_produto,
+                 qtde_recebida, filial_id, custo_unitario)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (ordem_compra, item, produto_id, nro_nfe) DO NOTHING
         """, (
+            float(row["ordem_compra"]) if pd.notna(row["ordem_compra"]) else 0,
             excel_para_data(row["data_entrada"]),
             str(row["nro_nfe"]).strip(),
-            float(row["item"]),
+            float(row["item"]) if pd.notna(row["item"]) else 0,
             str(row["produto_id"]).strip(),
             str(row["descricao_produto"]).strip() if pd.notna(row["descricao_produto"]) else None,
-            float(row["ordem_compra"]) if pd.notna(row["ordem_compra"]) else 0,
             float(row["qtde_recebida"]) if pd.notna(row["qtde_recebida"]) else None,
             int(row["filial_id"]) if pd.notna(row["filial_id"]) else None,
             float(row["custo_unitario"]) if pd.notna(row["custo_unitario"]) else 0
@@ -183,7 +185,7 @@ for _, row in df.iterrows():
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (filial_id, venda_id, data_emissao, produto_id, item, horariomov) DO NOTHING
         """, (
-            int(row["venda_id"]),
+            int(row["venda_id"]) if pd.notna(row["venda_id"]) else 0,
             excel_para_data(row["data_emissao"]),
             str(row["horariomov"]).strip() if pd.notna(row["horariomov"]) else "00:00:00",
             str(row["produto_id"]).strip(),
